@@ -2,12 +2,13 @@
 
 # Luminance Constancy in Intrinsic Image Decomposition<br>via Cross-Illumination Albedo Invariance (CIAI)
 
-**Train on two photographs of one scene under different lighting, and the albedo luminance changes much less with the light.**
+**Train on two photos of one scene under different light, and the estimated surface brightness changes much less.**
 
-**Minh Khang Tran** &middot; MSc thesis project, 2026
+**Minh Khang Tran** &middot; MSc thesis project with 3DUniversum, University of Amsterdam, Jan to Jul 2026 &middot; defended at NTNU, Sep 2026
 
 [![Report](https://img.shields.io/badge/Report-PDF-b31b1b.svg)](documents/thesis/Main.pdf)
 [![Project Page](https://img.shields.io/badge/Project-Page-38bdf8.svg)](https://tmkhang1999.github.io/CIAI/)
+[![Portfolio](https://img.shields.io/badge/Portfolio-tmkhang1999.github.io-181717.svg)](https://tmkhang1999.github.io)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://www.python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.3+-EE4C2C.svg)](https://pytorch.org)
 
@@ -19,12 +20,13 @@
 
 ## Overview
 
-- **Problem.** A single photograph cannot tell a dark surface from a dimly lit one, so part of the lighting leaks into the recovered albedo. The same wall can come out lighter or darker depending on how the room was lit. This work started from enhancing interior photographs, for example for real-estate listings, at 3DUniversum: brightening only the shading keeps the materials as they are, but only if the albedo holds no lighting (Figure 2).
+- **Problem.** A single photograph cannot tell a dark surface from a dimly lit one, so part of the lighting leaks into the recovered albedo (the true colour of a surface). The same wall can come out lighter or darker depending on how the room was lit. This work started from enhancing interior photographs, for example for real-estate listings, at 3DUniversum. Brightening only the shading keeps the materials as they are, but only if the albedo holds no lighting (Figure 2).
 - **Goal.** Predict, from one image, an albedo whose luminance stays the same when only the light changes, without losing the colour of the material.
-- **Why it is hard.** Real photographs have no albedo ground truth. Stability alone has a trivial solution: a flat grey albedo never changes, but it is wrong (Figure 3). And the only real dataset with many lights per scene and a dense albedo reference, MID, uses a white flash, so its light colour barely changes.
+- **Why it is hard.** Real photographs have no albedo ground truth. Stability alone has a trivial solution. A flat grey albedo never changes, but it is wrong (Figure 3). And the only real dataset with many lights per scene and a dense albedo reference, MID, uses a white flash, so its light colour barely changes.
 - **Idea.** Two photographs of one scene under different lighting go through the same network. Their albedos must agree, and their shadings must explain the change in brightness. The pairs are used only in training, so inference is one image and one pass.
 - **Result.** In a matched ablation of the final model, CIAI cuts the luminance variation of a material across lighting by **39%**, and it also lowers the dense albedo error (LMSE) on raw ARAP renderings by **7%**, a benchmark never used in training.
-- **Limit.** Hue drift improves only by 4-6%, because the explanation loss uses luminance only.
+- **Cost.** The model has 18.5M trainable parameters, about 70x fewer than the diffusion baselines (about 1290M), and takes 0.148 s per image against 0.8 to 1.0 s for them (about 5x faster).
+- **Limit.** Hue drift improves only by 4 to 6%, because the explanation loss uses luminance only. Colour is not solved yet.
 
 <div align="center">
 <img src="documents/thesis/images/readme/ciai-enhance.jpg" width="100%" alt="An indoor photograph, the same photograph brightened as a whole, and brightened through the predicted shading only, with 2x crops of the lamp and its shadow."/>
@@ -40,9 +42,10 @@
 
 ## Contributions
 
-1. **A paired training strategy on real photographs.** MID pairs with pseudo-ground-truth albedo, added as a second training stage.
-2. **A matched ablation** that isolates the effect of CIAI on luminance stability and on albedo accuracy.
-3. **An evaluation that reports every stability score next to an accuracy score.**
+1. **A paired training strategy on real photographs.** Pairs from MID, with pseudo-ground-truth albedo, are used in a second training stage on top of supervised training.
+2. **A matched ablation** that isolates the effect of CIAI on luminance stability and on albedo accuracy, and a comparison with six other methods.
+3. **A small model.** CIAI trains 18.5M parameters on a frozen encoder and needs one image and one pass at inference.
+4. **An evaluation that reports every stability score next to an accuracy score**, so a flat grey albedo cannot look good.
 
 ## Method
 
