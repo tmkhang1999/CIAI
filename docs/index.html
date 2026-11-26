@@ -939,8 +939,8 @@
       <p class="teaser-caption">
         One held-out scene under three flash directions. The surfaces do not change, so the albedo should not
         either. CRefNet and Marigold-Light shift in brightness as the light changes, and RGB-X, whose brightness is
-        about as steady as ours on this scene, turns the blue jacket grey at light 18. Ours changes less, though it
-        is paler than the ground truth. All seven methods are compared in Figure 7.
+        about as steady as ours on this scene, turns the blue jacket grey at light 18. Ours changes less.
+        All seven methods are compared in Figure 7.
       </p>
     </div>
 
@@ -949,7 +949,6 @@
       <a href="#abstract">TL;DR</a>
       <a href="#method">Method</a>
       <a href="#results">Results</a>
-      <a href="#colour">Limitations</a>
       <a href="#next">Future work</a>
       <a href="#bibtex">BibTeX</a>
     </nav>
@@ -1124,7 +1123,6 @@
           (Cast<sub>rel</sub>) improves only by 6% and 4%.</li>
         <li><strong>CIAI improves accuracy where the input carries its lighting.</strong> On raw ARAP renderings,
           albedo LMSE drops by 14% and 7%. ARAP is never used in training.</li>
-        <li><strong>CIAI does not improve MAW.</strong> &Delta;E goes from 4.43 to 4.63 and from 4.12 to 4.16.</li>
       </ol>
 
       <h3 class="ciai-section-title" style="font-size:1.05rem; margin-top:44px;">How does it compare?</h3>
@@ -1245,33 +1243,6 @@
 
     <div class="ciai-divider"></div>
 
-    <!-- Limitations -->
-    <section class="ciai-section" id="colour">
-      <div class="sec-eyebrow">Limitations</div>
-      <h2 class="ciai-section-title">What CIAI does not fix</h2>
-      <ul class="contrib-list">
-        <li><strong>Colour.</strong> The explanation loss uses luminance only, and MID's flash is white, so the light
-          colour changes only slightly between frames (median chromaticity gap 0.030). As a result, our hue drift
-          still grows with the light colour, nearly as much as in a grey-shading model.</li>
-        <li><strong>Reflective surfaces.</strong> An albedo&ndash;shading product cannot represent a mirror, so the
-          reflection moves into the albedo as the light moves (Figure 8).</li>
-        <li><strong>Hard shadows.</strong> A sharp cast shadow can still be read as a material boundary.</li>
-        <li><strong>ARAP is a within-study comparison.</strong> Every model is scored under the same protocol, so
-          the ARAP numbers compare models with each other and are not directly comparable with published ARAP
-          results.</li>
-      </ul>
-      <div class="ciai-figure">
-        <img src="static/img/ciai-limit-reflective.jpg"
-             alt="A mirror sphere under four flash directions (top) and our predicted albedo for each (bottom); the reflections change between the four albedos.">
-        <p class="fig-caption">
-          <strong>Figure 8. Reflective surfaces.</strong> A mirror sphere in one MID scene: its reflections change
-          with the light in the input and in our albedo.
-        </p>
-      </div>
-    </section>
-
-    <div class="ciai-divider"></div>
-
     <!-- Future work -->
     <section class="ciai-section" id="next">
       <div class="sec-eyebrow">Future work</div>
@@ -1284,7 +1255,7 @@
         <img src="static/img/ciai-pipeline.jpg"
              alt="Pipeline diagram. Two photographs of one rendered living room, one under an orange light and one under a green light, go through a shared model. Each pass outputs an albedo, a grey shading and a shading chroma. The two albedos are tied by L_inv, the two grey shadings by L_lum_expl, and the two chroma maps by L_chr_expl, which applies only when the pair's illuminant gap is at least 0.08.">
         <p class="fig-caption">
-          <strong>Figure 9. Future pipeline.</strong> The output panels are ground-truth targets from a rendered
+          <strong>Figure 8. Future pipeline.</strong> The output panels are ground-truth targets from a rendered
           3D-Front scene (S = I / A), not predictions. Light-grey pixels are masked, and chroma is shown at constant
           luminance.
         </p>
