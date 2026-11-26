@@ -21,10 +21,10 @@
 ## Overview
 
 - **Problem.** A single photograph cannot tell a dark surface from a dimly lit one, so part of the lighting leaks into the recovered albedo (the surface's own reflectance). The same wall can come out lighter or darker depending on how the room was lit. This work started from enhancing interior photographs, for example for real-estate listings, at 3DUniversum. Brightening only the shading keeps the materials as they are, but only if the albedo holds no lighting (Figure 2).
-- **Goal.** Predict, from one image, an albedo whose luminance stays the same when only the light changes, without losing the colour of the material.
+- **Goal.** Predict, from one image, an albedo whose luminance stays steady when only the light changes.
 - **Why it is hard.** Real photographs have no albedo ground truth. Stability alone has a trivial solution. A flat grey albedo never changes, but it is wrong (Figure 3). And the only real dataset with many lights per scene and a dense albedo reference, MID, uses a white flash, so its light colour barely changes.
 - **Idea.** Two photographs of one scene under different lighting go through the same network. Their albedos must agree, and their shadings must explain the change in brightness. The pairs are used only in training, so inference is one image and one pass.
-- **Result.** In a matched ablation of the final model, CIAI cuts the luminance variation of a material across lighting by **39%**, and it also lowers the dense albedo error (LMSE) on raw ARAP renderings by **7%**, a benchmark never used in training.
+- **Result.** In a matched ablation of the final model, CIAI cuts the luminance variation of a material across lighting by **39%**. It also lowers the dense albedo error (LMSE) on raw ARAP renderings by **7%**, a benchmark never used in training.
 - **Cost.** The model has 18.5M trainable parameters, about 70x fewer than the diffusion baselines (about 1290M), and takes 0.148 s per image against 0.8 to 1.0 s for them (about 5x faster).
 
 <div align="center">
@@ -99,7 +99,7 @@ All MID numbers use the 30 held-out scenes with raw input. The ablation starts f
 
 ## Future work
 
-The next stage targets colour.
+Next, we will test CIAI on other architectures and on scenes lit by coloured light.
 
 <div align="center">
 <img src="documents/thesis/images/readme/ciai-pipeline.jpg" width="100%" alt="Future pipeline: two photographs of one view under different light colours go through a shared model with three outputs (albedo, grey shading, shading chroma), tied by three losses."/>
@@ -107,10 +107,10 @@ The next stage targets colour.
 
 **Figure 6.** Future pipeline. The output panels are ground-truth targets from a rendered 3D-Front scene (S = I / A), not predictions.
 
-1. **Cross-architecture test.** Train with and without CIAI on a CNN, a fine-tuned ViT and a single-step diffusion model, with the same data and three seeds.
-2. **Model.** Split the shading into a grey part and a chroma part, I = A * (S<sub>lum</sub> * C) + R (`src/models/trifactor_net.py`).
-3. **Loss.** Add a chroma explanation loss on C, used only on pairs whose light colour really changes (`src/losses/trifactor_loss.py`).
-4. **Data.** Rendered coloured-light pairs from 3D-FRONT with exact albedo (`scripts/render_3dfront_dataset_v2.py`, needs Blender 4.2), and real coloured-light pairs such as LSMI.
+1. **Cross-architecture test.** We will train a CNN, a fine-tuned ViT and a single-step diffusion model with and without CIAI, with the same data and three seeds.
+2. **Model.** We will split the shading into a grey part and a chroma part, I = A * (S<sub>lum</sub> * C) + R (`src/models/trifactor_net.py`).
+3. **Loss.** We will add a chroma explanation loss on C for pairs whose light colour changes (`src/losses/trifactor_loss.py`).
+4. **Data.** We will train on rendered coloured-light pairs from 3D-FRONT with exact albedo (`scripts/render_3dfront_dataset_v2.py`, needs Blender 4.2), and on real coloured-light pairs such as LSMI.
 
 ## Quick start
 
@@ -121,7 +121,7 @@ pip install -r requirements.txt
 python tests/smoke_test.py          # one training step per config on random data, CPU, about 1 min
 ```
 
-Pretrained weights are not released. After training (below), decompose a photograph with your Stage B checkpoint:
+After training (below), decompose a photograph with your Stage B checkpoint:
 
 ```bash
 python tests/infer/infer_wild.py --image your_photo.jpg \
