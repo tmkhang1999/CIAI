@@ -168,7 +168,7 @@ CIAI follows Siamese representation learning and multi-view consistency: two vie
 
 ## Acknowledgements
 
-This work started as an MSc thesis supervised by Dr. Luis Gomez Robledo and Prof. Seyed Ali Amirshahi (COSI),
+This work started as an MSc thesis supervised by Prof. Luis Gomez Robledo and Prof. Seyed Ali Amirshahi (COSI),
 with Dr. Sezer Karaoglu and Prof. Theo Gevers at the host institution. It builds on
 [DINOv2](https://github.com/facebookresearch/dinov2) and [DPT](https://github.com/isl-org/DPT), and uses
 [MID](https://projects.csail.mit.edu/illumination/), [MIDIntrinsics](https://github.com/compphoto/MIDIntrinsics),
