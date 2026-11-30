@@ -970,10 +970,10 @@
           barely changes.</li>
         <li><strong>The idea.</strong> Two photographs of one scene under different light go through the same
           network. Their albedos must agree, and their shadings must explain the change in brightness. The pairs
-          are used only in training, so inference is still one image and one pass.</li>
+          are used only in training, so inference uses one image and one pass.</li>
         <li><strong>The result.</strong> In a matched ablation of the final model, CIAI cuts the luminance variation of a
-          material across lighting by 39%, and it also lowers the dense albedo error (LMSE) on raw ARAP renderings
-          by 7%, with 18.5M trainable parameters.</li>
+          material across lighting by 39%. It also lowers the dense albedo error (LMSE) on raw ARAP renderings
+          by 7%, and only 18.5M parameters are trained.</li>
       </ul>
       <div class="ciai-figure">
         <img src="static/img/ciai-enhance.jpg"
@@ -1194,7 +1194,7 @@
         <span class="r4"><i></i>Clear outlier</span>
       </div>
       <p class="fig-caption" style="text-align:center;">
-        <strong>Table 2.</strong> MID held-out split, 30 scenes, raw input, one harness for every method; brackets are
+        <strong>Table 2.</strong> MID held-out split, 30 scenes, raw input, the same evaluation code for every method; brackets are
         95% bootstrap intervals over scenes. MAW uses the official scorer, except CD-IID, whose value is from its paper.
       </p>
 
