@@ -2,12 +2,13 @@
 
 # Luminance Constancy in Intrinsic Image Decomposition<br>via Cross-Illumination Albedo Invariance (CIAI)
 
-**Train on two photographs of one scene under different lighting, and the albedo luminance changes much less with the light.**
+**Train on two photos of one scene under different light, and the estimated surface brightness changes much less.**
 
-**Minh Khang Tran** &middot; MSc thesis project, 2026
+**Khang Tran** &middot; MSc thesis project with 3DUniversum, University of Amsterdam, Jan to Jul 2026 &middot; defended at NTNU, Sep 2026
 
 [![Report](https://img.shields.io/badge/Report-PDF-b31b1b.svg)](documents/thesis/Main.pdf)
 [![Project Page](https://img.shields.io/badge/Project-Page-38bdf8.svg)](https://tmkhang1999.github.io/CIAI/)
+[![Portfolio](https://img.shields.io/badge/Portfolio-tmkhang1999.github.io-181717.svg)](https://tmkhang1999.github.io)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://www.python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.3+-EE4C2C.svg)](https://pytorch.org)
 
@@ -15,16 +16,16 @@
 
 </div>
 
-**Figure 1.** One held-out scene under three flash directions. The surfaces do not change, so the albedo should not either. CRefNet and Marigold-Light shift in brightness as the light changes, and RGB-X, whose brightness is about as steady as ours on this scene, turns the blue jacket grey at light 18. Ours changes less, though it is paler than the ground truth. All seven methods are compared in Figure 5.
+**Figure 1.** One held-out scene under three flash directions. The surfaces do not change, so the albedo should not either. CRefNet and Marigold-Light shift in brightness as the light changes, and RGB-X, whose brightness is about as steady as ours on this scene, turns the blue jacket grey at light 18. Ours changes less. All seven methods are compared in Figure 5.
 
 ## Overview
 
-- **Problem.** A single photograph cannot tell a dark surface from a dimly lit one, so part of the lighting leaks into the recovered albedo. The same wall can come out lighter or darker depending on how the room was lit. This work started from enhancing interior photographs, for example for real-estate listings, at 3DUniversum: brightening only the shading keeps the materials as they are, but only if the albedo holds no lighting (Figure 2).
-- **Goal.** Predict, from one image, an albedo whose luminance stays the same when only the light changes, without losing the colour of the material.
-- **Why it is hard.** Real photographs have no albedo ground truth. Stability alone has a trivial solution: a flat grey albedo never changes, but it is wrong (Figure 3). And the only real dataset with many lights per scene and a dense albedo reference, MID, uses a white flash, so its light colour barely changes.
+- **Problem.** A single photograph cannot tell a dark surface from a dimly lit one, so part of the lighting leaks into the recovered albedo (the surface's own reflectance). The same wall can come out lighter or darker depending on how the room was lit. This work started from enhancing interior photographs, for example for real-estate listings, at 3DUniversum. Brightening only the shading keeps the materials as they are, but only if the albedo holds no lighting (Figure 2).
+- **Goal.** Predict, from one image, an albedo whose luminance stays steady when only the light changes.
+- **Why it is hard.** Real photographs have no albedo ground truth. Stability alone has a trivial solution. A flat grey albedo never changes, but it is wrong (Figure 3). And the only real dataset with many lights per scene and a dense albedo reference, MID, uses a white flash, so its light colour barely changes.
 - **Idea.** Two photographs of one scene under different lighting go through the same network. Their albedos must agree, and their shadings must explain the change in brightness. The pairs are used only in training, so inference is one image and one pass.
-- **Result.** In a matched ablation of the final model, CIAI cuts the luminance variation of a material across lighting by **39%**, and it also lowers the dense albedo error (LMSE) on raw ARAP renderings by **7%**, a benchmark never used in training.
-- **Limit.** Hue drift improves only by 4-6%, because the explanation loss uses luminance only.
+- **Result.** In a matched ablation of the final model, CIAI cuts the luminance variation of a material across lighting by **39%**. It also lowers the dense albedo error (LMSE) on raw ARAP renderings by **7%**, a benchmark never used in training.
+- **Cost.** The model has 18.5M trainable parameters, about 70x fewer than the diffusion baselines (about 1290M), and takes 0.148 s per image against 0.8 to 1.0 s for them (about 5x faster).
 
 <div align="center">
 <img src="documents/thesis/images/readme/ciai-enhance.jpg" width="100%" alt="An indoor photograph, the same photograph brightened as a whole, and brightened through the predicted shading only, with 2x crops of the lamp and its shadow."/>
@@ -40,14 +41,15 @@
 
 ## Contributions
 
-1. **A paired training strategy on real photographs.** MID pairs with pseudo-ground-truth albedo, added as a second training stage.
-2. **A matched ablation** that isolates the effect of CIAI on luminance stability and on albedo accuracy.
-3. **An evaluation that reports every stability score next to an accuracy score.**
+1. **A paired training strategy on real photographs.** Pairs from MID, with pseudo-ground-truth albedo, are used in a second training stage on top of supervised training.
+2. **A matched ablation** that isolates the effect of CIAI on luminance stability and on albedo accuracy, and a comparison with six other methods.
+3. **Few trainable parameters.** Only 18.5M parameters are trained, on top of a frozen DINOv2-L encoder, and inference needs one image and one pass.
+4. **An evaluation that reports every stability score next to an accuracy score**, so a flat grey albedo cannot look good.
 
 ## Method
 
 <div align="center">
-<img src="documents/thesis/images/readme/ciai-mechanism.jpg" width="90%" alt="Two photographs of one scene pass through a shared model; the two albedos are tied by L_inv and the two shadings by L_expl."/>
+<img src="documents/thesis/images/readme/ciai-mechanism-anim.svg" width="90%" alt="Two photographs of one scene pass through a shared model; the two albedos are tied by L_inv and the two shadings by L_expl."/>
 </div>
 
 **Figure 4.** CIAI is used in training only. Two flash directions of one scene share one model.
@@ -94,34 +96,21 @@ All MID numbers use the 30 held-out scenes with raw input. The ablation starts f
 
 1. **CIAI improves luminance stability.** C<sub>mat</sub> drops by 28% and 39% in the two matched pairs. Our model is more stable than CD-IID, both Marigold variants and Ordinal Shading, level with CRefNet, and behind RGB&rarr;X.
 2. **CIAI improves accuracy where the input carries its lighting.** On raw ARAP, albedo LMSE drops by 14% and 7%.
-3. **CIAI does not improve measured colour.** Hue drift improves by only 6% and 4%, MAW &Delta;E does not improve, and CD-IID is better on all colour measures.
-
-## Limitations
-
-- **Colour is not learned.** The explanation loss uses luminance only, and the flash in MID is white, so the light colour changes only slightly between frames (median chromaticity gap 0.030). Hue drift therefore still grows with the light colour, nearly as much as in a grey-shading model.
-- **Reflective surfaces and hard shadows.** A mirror cannot be written as albedo times shading, so its reflections move into the albedo as the light moves (Figure 6), and a sharp cast shadow can still be read as a material edge.
-- **ARAP is a within-study comparison.** Every model is scored under the same protocol, so the ARAP numbers compare models with each other and are not directly comparable with published ARAP results.
-
-<div align="center">
-<img src="documents/thesis/images/readme/ciai-teaser.jpg" width="100%" alt="Top: one MID scene with a mirror sphere, lit by a flash bounced in four directions. Bottom: the albedo predicted from each photograph separately."/>
-</div>
-
-**Figure 6.** One scene under four flash directions (top) and our albedo from each photograph (bottom). Most surfaces stay the same, but the reflections in the mirror sphere change with the light, in the input and in the albedo.
 
 ## Future work
 
-The next stage targets colour.
+Next, we will test CIAI on other architectures and on scenes lit by coloured light.
 
 <div align="center">
 <img src="documents/thesis/images/readme/ciai-pipeline.jpg" width="100%" alt="Future pipeline: two photographs of one view under different light colours go through a shared model with three outputs (albedo, grey shading, shading chroma), tied by three losses."/>
 </div>
 
-**Figure 7.** Future pipeline. The output panels are ground-truth targets from a rendered 3D-Front scene (S = I / A), not predictions.
+**Figure 6.** Future pipeline. The output panels are ground-truth targets from a rendered 3D-Front scene (S = I / A), not predictions.
 
-1. **Cross-architecture test.** Train with and without CIAI on a CNN, a fine-tuned ViT and a single-step diffusion model, with the same data and three seeds.
-2. **Model.** Split the shading into a grey part and a chroma part, I = A * (S<sub>lum</sub> * C) + R (`src/models/trifactor_net.py`).
-3. **Loss.** Add a chroma explanation loss on C, used only on pairs whose light colour really changes (`src/losses/trifactor_loss.py`).
-4. **Data.** Rendered coloured-light pairs from 3D-FRONT with exact albedo (`scripts/render_3dfront_dataset_v2.py`, needs Blender 4.2), and real coloured-light pairs such as LSMI.
+1. **Cross-architecture test.** We will train a CNN, a fine-tuned ViT and a single-step diffusion model with and without CIAI, with the same data and three seeds.
+2. **Model.** We will split the shading into a grey part and a chroma part, I = A * (S<sub>lum</sub> * C) + R (`src/models/trifactor_net.py`).
+3. **Loss.** We will add a chroma explanation loss on C for pairs whose light colour changes (`src/losses/trifactor_loss.py`).
+4. **Data.** We will train on rendered coloured-light pairs from 3D-FRONT with exact albedo (`scripts/render_3dfront_dataset_v2.py`, needs Blender 4.2), and on real coloured-light pairs such as LSMI.
 
 ## Quick start
 
@@ -132,7 +121,7 @@ pip install -r requirements.txt
 python tests/smoke_test.py          # one training step per config on random data, CPU, about 1 min
 ```
 
-Pretrained weights are not released. After training (below), decompose a photograph with your Stage B checkpoint:
+After training (below), decompose a photograph with your Stage B checkpoint:
 
 ```bash
 python tests/infer/infer_wild.py --image your_photo.jpg \
@@ -169,7 +158,7 @@ CIAI follows Siamese representation learning and multi-view consistency: two vie
 @misc{tran2026ciai,
   title  = {Luminance Constancy in Intrinsic Image Decomposition via
             Cross-Illumination Albedo Invariance ({CIAI})},
-  author = {Tran, Minh Khang},
+  author = {Tran, Khang},
   year   = {2026},
   note   = {Project report based on the author's MSc thesis (Erasmus Mundus
             Joint Master in Computational Colour and Spectral Imaging, NTNU)},
@@ -179,7 +168,7 @@ CIAI follows Siamese representation learning and multi-view consistency: two vie
 
 ## Acknowledgements
 
-This work started as an MSc thesis supervised by Dr. Luis Gomez Robledo and Prof. Seyed Ali Amirshahi (COSI),
+This work started as an MSc thesis supervised by Prof. Luis Gomez Robledo and Prof. Seyed Ali Amirshahi (COSI),
 with Dr. Sezer Karaoglu and Prof. Theo Gevers at the host institution. It builds on
 [DINOv2](https://github.com/facebookresearch/dinov2) and [DPT](https://github.com/isl-org/DPT), and uses
 [MID](https://projects.csail.mit.edu/illumination/), [MIDIntrinsics](https://github.com/compphoto/MIDIntrinsics),
