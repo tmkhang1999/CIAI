@@ -49,7 +49,7 @@
 ## Method
 
 <div align="center">
-<img src="documents/thesis/images/readme/ciai-mechanism.jpg" width="90%" alt="Two photographs of one scene pass through a shared model; the two albedos are tied by L_inv and the two shadings by L_expl."/>
+<img src="documents/thesis/images/readme/ciai-mechanism-anim.svg" width="90%" alt="Two photographs of one scene pass through a shared model; the two albedos are tied by L_inv and the two shadings by L_expl."/>
 </div>
 
 **Figure 4.** CIAI is used in training only. Two flash directions of one scene share one model.
