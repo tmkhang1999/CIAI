@@ -862,6 +862,16 @@
     .sitebar a { color: var(--muted); text-decoration: none; font-size: 0.88rem; font-weight: 600; }
     .sitebar a:hover { color: var(--accent); }
     .sitebar-back { color: var(--fg) !important; }
+    /* Minimal layout: one-line lede under the title, collapsible detail blocks. */
+    .hero-lede { max-width: 640px; margin: -12px auto 26px; text-align: center; font-size: 1.08rem;
+      line-height: 1.6; color: var(--fg); }
+    .results-grid { margin: 8px 0 26px; }
+    details.more { margin: 22px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+      padding: 0 18px; }
+    details.more > summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: var(--fg);
+      font-size: 0.95rem; }
+    details.more[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+    details.more .results-table-wrap { width: auto; margin: 10px 0; }
     /* Older dark-only rules that the themed layer above did not cover. */
     .bibtex-block { background: var(--card); border-color: var(--line); color: var(--muted); }
     .bibtex-key { color: var(--accent); }
@@ -900,6 +910,8 @@
       Luminance Constancy in Intrinsic Image Decomposition
       <span class="paper-subtitle">via Cross-Illumination Albedo Invariance (CIAI)</span>
     </h1>
+    <p class="hero-lede">From one photograph, predict each surface's own colour (its albedo) so that it stays the
+      same when only the light changes.</p>
 
     <div class="paper-authors">
       <span class="paper-author">
@@ -946,141 +958,120 @@
         One held-out scene under three flash directions. The surfaces do not change, so the albedo should not
         either. CRefNet and Marigold-Light shift in brightness as the light changes, and RGB-X, whose brightness is
         about as steady as ours on this scene, turns the blue jacket grey at light 18. Ours changes less.
-        All seven methods are compared in Figure 7.
       </p>
     </div>
 
     <!-- ── Section rail ────────────────────────────── -->
     <nav class="ciai-toc">
-      <a href="#abstract">TL;DR</a>
-      <a href="#method">Method</a>
+      <a href="#abstract">In short</a>
+      <a href="#method">How it works</a>
       <a href="#results">Results</a>
-      <a href="#next">Future work</a>
+      <a href="#next">Next</a>
       <a href="#bibtex">BibTeX</a>
     </nav>
 
-    <!-- TL;DR -->
+    <!-- In short -->
     <section class="ciai-section" id="abstract">
-      <div class="sec-eyebrow">TL;DR</div>
+      <div class="sec-eyebrow">In short</div>
       <h2 class="ciai-section-title">Train on two lights, predict from one</h2>
+
+      <div class="results-grid">
+        <div class="result-stat">
+          <div class="result-value">&minus;39%</div>
+          <div class="result-label">luminance variation of a material across lighting</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-value">&minus;7%</div>
+          <div class="result-label">albedo error on ARAP renderings never used in training</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-value">18.5M</div>
+          <div class="result-label">trained parameters, about 70&times; fewer and 5&times; faster than diffusion models</div>
+        </div>
+      </div>
+
       <ul class="contrib-list">
-        <li><strong>The problem.</strong> One photograph cannot tell a dark surface from a dimly lit one, so part
-          of the light leaks into the recovered albedo. This work started from enhancing interior photographs,
-          for example for real-estate listings, at 3DUniversum: brightening only the shading keeps the materials as
-          they are, but only if the albedo holds no lighting (Figure 1).</li>
-        <li><strong>The goal.</strong> From one image, an albedo whose luminance stays the same when only the light
-          changes, without losing the colour of the material.</li>
-        <li><strong>Why it is hard.</strong> Real photographs have no albedo ground truth, and stability alone has a
-          trivial answer: a flat grey albedo never changes, but it is wrong (Figure 2). The only real dataset with
-          many lights per scene and a dense albedo reference, MID, also uses a white flash, so its light colour
-          barely changes.</li>
-        <li><strong>The idea.</strong> Two photographs of one scene under different light go through the same
-          network. Their albedos must agree, and their shadings must explain the change in brightness. The pairs
-          are used only in training, so inference uses one image and one pass.</li>
-        <li><strong>The result.</strong> In a matched ablation of the final model, CIAI cuts the luminance variation of a
-          material across lighting by 39%. It also lowers the dense albedo error (LMSE) on raw ARAP renderings
-          by 7%, and only 18.5M parameters are trained.</li>
+        <li><strong>Problem.</strong> A single photo cannot tell a dark wall from a dimly lit one, so part of the
+          light ends up in the predicted albedo.</li>
+        <li><strong>Goal.</strong> An albedo whose luminance stays steady when only the light changes, from one
+          image and one pass.</li>
+        <li><strong>Idea.</strong> In training, show the model two photos of the same scene under different light.
+          Their albedos must agree, and their shadings must explain the change.</li>
       </ul>
+
+      <p class="ciai-text">
+        <strong>Why it matters.</strong> This work started at 3DUniversum with enhancing interior photographs, for
+        example for real-estate listings. If the albedo holds no light, you can brighten only the shading and the
+        materials keep their real colour (Figure 1).
+      </p>
+
       <div class="ciai-figure">
         <img src="static/img/ciai-enhance.jpg"
              alt="An indoor photograph, the same photograph brightened as a whole, and brightened through the predicted shading only, with 2x crops of the lamp and its shadow.">
         <p class="fig-caption">
-          <strong>Figure 1. Why a clean albedo matters.</strong> Brightening the whole image (middle) also lifts dark
-          materials, so the dark lamp turns grey. Brightening only our predicted shading (right) lightens the shadow
-          on the wall and keeps the lamp dark.
+          <strong>Figure 1. Why a clean albedo matters.</strong> Brightening the whole image (middle) also lifts the
+          dark lamp to grey. Brightening only our predicted shading (right) lightens the shadow and keeps the lamp dark.
         </p>
       </div>
-      <div class="ciai-figure">
-        <img src="static/img/ciai-stable-vs-correct.jpg"
-             alt="Schematic: three materials predicted from two frames. (a) The brightness pattern of the light stays in the albedo, so the frames differ. (b) A flat grey albedo is identical in both frames but has lost all colour. (c) The goal is identical in both frames and keeps the colours.">
-        <p class="fig-caption">
-          <strong>Figure 2. Stable is not the same as correct.</strong> A flat grey albedo (b) is perfectly stable.
-          This is why CIAI has a second loss, and why every stability score on this page sits next to an accuracy
-          score.
-        </p>
-      </div>
-      <div class="contrib-heading">Contributions</div>
-      <ol class="contrib-numbered">
-        <li><strong>A paired training strategy</strong> on real MID photographs with pseudo-ground-truth albedo,
-          added as a second training stage.</li>
-        <li><strong>A matched ablation</strong> that isolates the effect of CIAI on luminance stability and on
-          albedo accuracy.</li>
-        <li><strong>An evaluation that pairs stability with accuracy</strong> for every score.</li>
-      </ol>
     </section>
 
     <div class="ciai-divider"></div>
 
-    <!-- Method -->
+    <!-- How it works -->
     <section class="ciai-section" id="method">
-      <div class="sec-eyebrow">Method</div>
-      <h2 class="ciai-section-title">Cross-Illumination Albedo Invariance</h2>
-
-      <p class="ciai-text">
-        Write a photograph as <strong>I = A &#8857; S<sub>d</sub> + R</strong>: albedo times shading, plus a residual for
-        highlights. From one image, a grey wall in shadow and a dark wall in full light are the same pixels, so
-        whatever the model cannot attribute to the light ends up in the albedo. Existing models show both failure
-        modes of Figure 2.
-      </p>
-
-      <div class="ciai-figure">
-        <img src="static/img/ciai-baselines.jpg"
-             alt="One MID scene under two lighting conditions, with the albedo predicted by CRefNet and by Marigold-Appearance for each. CRefNet's albedo is pale; Marigold's changes between the two lights.">
-        <p class="fig-caption">
-          <strong>Figure 3. Existing models under two lights.</strong> CRefNet stays similar across the two lights
-          partly because its albedo is pale, and Marigold-App keeps more colour but shifts with the light.
-        </p>
-      </div>
-
-      <p class="ciai-text">
-        A <strong>second photograph of the same scene under different light</strong> breaks the tie: the surfaces
-        are the same in both, so anything that changed is lighting. We use the Multi-Illumination Dataset (MID),
-        which photographs every scene 25 times with a flash bounced in a different direction, and the
-        pseudo-ground-truth albedo that MIDIntrinsics derives for all 25 frames.
-      </p>
-
-      <div class="ciai-figure">
-        <img src="static/img/ciai-pairs.jpg"
-             alt="The same table of objects photographed with the flash bounced in two directions, with a zoomed crop of a book cover under each. Brightness and shadows change between the two frames; the light colour changes only slightly.">
-        <p class="fig-caption">
-          <strong>Figure 4. One MID pair.</strong> Same camera, same objects, the flash bounced in a different
-          direction. The flash is white, so the light mainly changes in direction and intensity.
-        </p>
-      </div>
+      <div class="sec-eyebrow">How it works</div>
+      <h2 class="ciai-section-title">Two photos, one shared model</h2>
 
       <div class="ciai-figure">
         <img src="static/img/ciai-mechanism-anim.svg" class="anim-fig"
              alt="Diagram: two photographs of the same scene with the flash in different directions pass through one shared model. The two predicted albedos are tied by the invariance loss; the two predicted shadings are tied by the explanation loss on the luminance ratio.">
         <p class="fig-caption">
-          <strong>Figure 5. CIAI at training time.</strong> Two photographs of one scene, taken with the flash in
-          two directions, go through one shared model. L<sub>inv</sub> ties the two albedos and L<sub>expl</sub>
-          ties the two shadings. The pairs are used only in training; at test time the model takes one image.
+          <strong>Figure 2. CIAI at training time.</strong> Two photographs of one scene, taken with the flash in
+          two directions, go through one shared model. At test time the model takes one image.
         </p>
       </div>
+
+      <p class="ciai-text">
+        The model first learns from synthetic scenes with exact albedo (Hypersim and InteriorVerse). It then
+        continues on real photo pairs from the Multi-Illumination Dataset (MID), where every scene is photographed
+        25 times with a flash bounced in a different direction. Two losses tie each pair:
+      </p>
 
       <div class="metric-grid">
         <div class="metric-card">
           <div class="metric-name">L<sub>inv</sub> <span class="arrow">albedo invariance</span></div>
           <div class="metric-role">the pair must agree</div>
-          <div class="metric-desc">Masked L1 between the two RGB albedos over pixels that are valid in both
-            frames (not clipped, not near black).</div>
+          <div class="metric-desc">Masked L1 between the two albedos, over pixels that are valid in both frames.</div>
         </div>
-        <div class="metric-card">
+        <div class="metric-card fidelity">
           <div class="metric-name">L<sub>expl</sub> <span class="arrow">shading explanation</span></div>
           <div class="metric-role">the shading must explain the change</div>
-          <div class="metric-desc">The log luminance ratio of the two shadings must equal that of the two
-            images. It rules out the flat albedo of Figure 2, and it sees brightness only.</div>
+          <div class="metric-desc">The luminance ratio of the two shadings must equal that of the two images.
+            This rules out the flat grey albedo of Figure 3.</div>
         </div>
       </div>
 
-      <p class="ciai-text">
-        The model is a frozen DINOv2-L encoder with a DPT decoder, an albedo head and a three-channel shading head
-        (18.5M trainable parameters, 0.148 s per 512&times;512 image). It is first trained with supervised losses on
-        Hypersim and InteriorVerse, so the albedo has a reference colour before any pair is used. CIAI is then
-        added as a second stage on MID: the first frame of a pair is white-balanced and supervised, and the second
-        is left raw, so it keeps its own light colour. A <em>colour path</em> (an RGB skip and a chroma loss) keeps
-        the albedo colour that the frozen encoder tends to wash out; it is part of the model, not of CIAI.
-      </p>
+      <div class="ciai-figure">
+        <img src="static/img/ciai-stable-vs-correct.jpg"
+             alt="Schematic: three materials predicted from two frames. (a) The brightness pattern of the light stays in the albedo, so the frames differ. (b) A flat grey albedo is identical in both frames but has lost all colour. (c) The goal is identical in both frames and keeps the colours.">
+        <p class="fig-caption">
+          <strong>Figure 3. Stable is not the same as correct.</strong> A flat grey albedo (b) never changes, but it
+          is wrong. That is why CIAI needs the second loss, and why every stability score on this page sits next to
+          an accuracy score.
+        </p>
+      </div>
+
+      <details class="more">
+        <summary>Model details</summary>
+        <p class="ciai-text">
+          A frozen DINOv2-L encoder with a DPT decoder, an albedo head and a three-channel shading head (18.5M
+          trainable parameters, 0.148 s per 512&times;512 image). A photograph is written as
+          I = A &#8857; S<sub>d</sub> + R, with a residual R for highlights. The first frame of each pair is
+          white-balanced and supervised with the MIDIntrinsics pseudo-ground-truth albedo; the second stays raw, so
+          it keeps its own light colour. A <em>colour path</em> (an RGB skip and a chroma loss) keeps the colour that
+          the frozen encoder tends to wash out; it is part of the model, not of CIAI.
+        </p>
+      </details>
     </section>
 
     <div class="ciai-divider"></div>
@@ -1088,19 +1079,8 @@
     <!-- Results -->
     <section class="ciai-section" id="results">
       <div class="sec-eyebrow">Results</div>
-      <h2 class="ciai-section-title">Stability next to accuracy</h2>
+      <h2 class="ciai-section-title">Steadier, and also more accurate</h2>
 
-      <div class="ciai-figure">
-        <img src="static/img/ciai-metrics.jpg"
-             alt="Three small diagrams. C_mat: four bars of equal height for a stable material, unequal bars for an unstable one. Cast_rel: chroma points clustered for a stable material, sliding along the lamp colour for a drifting one. Chroma_err: prediction close to the reference colour, or far from it.">
-        <p class="fig-caption">
-          <strong>Figure 6. What each MID score catches.</strong> C<sub>mat</sub> (luminance) and Cast<sub>rel</sub>
-          (hue) ask whether a material stays put across lights; Chroma<sub>err</sub> asks whether that colour is
-          correct.
-        </p>
-      </div>
-
-      <h3 class="ciai-section-title" style="font-size:1.05rem; margin-top:36px;">Does CIAI cause the gain?</h3>
       <div class="results-table-wrap">
         <table class="results-table">
           <thead>
@@ -1123,115 +1103,28 @@
       </div>
       <p class="fig-caption" style="text-align:center;">
         <strong>Table 1. Matched ablation.</strong> All rows start from one shared checkpoint with the same data and
-        steps; rows 1&rarr;2 and 3&rarr;4 change only the CIAI losses. The last row is our model.
+        steps; rows 1&rarr;2 and 3&rarr;4 change only the CIAI losses. C<sub>mat</sub> is the luminance variation of a
+        material across lighting, Cast<sub>rel</sub> the relative hue drift. MID held-out split, 30 scenes, raw input.
       </p>
 
       <ol class="contrib-numbered">
-        <li><strong>CIAI improves luminance stability.</strong> C<sub>mat</sub> drops by 28% and 39%.</li>
-        <li><strong>CIAI improves accuracy where the input carries its lighting.</strong> On raw ARAP renderings,
-          albedo LMSE drops by 14% and 7%. ARAP is never used in training.</li>
+        <li><strong>CIAI makes luminance steadier.</strong> C<sub>mat</sub> drops by 28% and 39%.</li>
+        <li><strong>CIAI also makes the albedo more accurate where the input keeps its lighting.</strong> On raw ARAP
+          renderings, never used in training, albedo LMSE drops by 14% and 7%.</li>
       </ol>
-
-      <h3 class="ciai-section-title" style="font-size:1.05rem; margin-top:44px;">How does it compare?</h3>
-      <div class="results-table-wrap">
-        <table class="results-table">
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>C<sub>mat</sub> ↓</th>
-              <th>Cast<sub>rel</sub> ↓</th>
-              <th>MID chroma err ↓</th>
-              <th>MAW ΔE ↓</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="row-ours">
-              <td>Ours</td>
-              <td>0.157<span class="ci">[.142–.175]</span></td>
-              <td>0.425<span class="ci">[.360–.492]</span></td>
-              <td>0.129<span class="ci">[.110–.150]</span></td>
-              <td>4.16</td>
-            </tr>
-            <tr>
-              <td>CD-IID</td>
-              <td>0.190<span class="ci">[.172–.210]</span></td>
-              <td class="best">0.306<span class="ci">[.262–.355]</span></td>
-              <td class="best">0.090<span class="ci">[.073–.110]</span></td>
-              <td class="best">3.37<span class="ci">reported</span></td>
-            </tr>
-            <tr>
-              <td>RGB→X</td>
-              <td class="best">0.128<span class="ci">[.115–.141]</span></td>
-              <td>0.338<span class="ci">[.273–.409]</span></td>
-              <td>0.203<span class="ci">[.170–.239]</span></td>
-              <td class="dim">–</td>
-            </tr>
-            <tr>
-              <td>CRefNet</td>
-              <td>0.151<span class="ci">[.138–.164]</span></td>
-              <td>0.355<span class="ci">[.308–.405]</span></td>
-              <td>0.201<span class="ci">[.165–.241]</span></td>
-              <td>3.97</td>
-            </tr>
-            <tr>
-              <td>Marigold-App</td>
-              <td>0.193<span class="ci">[.173–.214]</span></td>
-              <td>0.355<span class="ci">[.309–.406]</span></td>
-              <td>0.195<span class="ci">[.152–.245]</span></td>
-              <td>3.78</td>
-            </tr>
-            <tr>
-              <td>Marigold-Light</td>
-              <td class="dim">0.546<span class="ci">[.463–.645]</span></td>
-              <td>0.392<span class="ci">[.333–.460]</span></td>
-              <td>0.154<span class="ci">[.125–.186]</span></td>
-              <td>4.21</td>
-            </tr>
-            <tr>
-              <td>Ordinal Shading</td>
-              <td>0.252<span class="ci">[.229–.280]</span></td>
-              <td class="dim">0.549<span class="ci">[.463–.638]</span></td>
-              <td>0.148<span class="ci">[.130–.166]</span></td>
-              <td class="dim">6.88</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="rank-legend">
-        <span class="r1"><i></i>Best in column</span>
-        <span class="r4"><i></i>Clear outlier</span>
-      </div>
-      <p class="fig-caption" style="text-align:center;">
-        <strong>Table 2.</strong> MID held-out split, 30 scenes, raw input, the same evaluation code for every method; brackets are
-        95% bootstrap intervals over scenes. MAW uses the official scorer, except CD-IID, whose value is from its paper.
-      </p>
-
-      <p class="ciai-text">
-        In paired per-scene tests, our model is more luminance-stable than CD-IID, both Marigold variants and
-        Ordinal Shading, level with CRefNet and behind RGB&rarr;X.
-      </p>
-
-      <div class="caveat-box">
-        <strong>Limitations.</strong> CIAI constrains luminance, not colour: L<sub>expl</sub> sees brightness only,
-        and the MID flash is white, so the pairs change mainly the direction and intensity of the light. It is
-        also not the best on every score. RGB&rarr;X is more luminance-stable, and CD-IID has a lower hue drift,
-        chroma error and MAW error (Table 2).
-      </div>
 
       <div class="ciai-figure wide-matrix">
         <img src="static/img/ciai-qualitative.jpg"
              alt="Grid comparing input, pseudo-ground-truth albedo, and predictions from seven methods across three flash directions of the same scene. Two regions are tracked with coloured boxes across every panel: a mirror-finish calibration sphere in red, and a dark jacket in blue.">
         <p class="fig-caption">
-          <strong>Figure 7. One held-out scene, three flash directions, seven methods.</strong> The red and blue boxes
+          <strong>Figure 4. One held-out scene, three flash directions, seven methods.</strong> The red and blue boxes
           track the same two regions in every panel, so any change between rows comes from the model. The figures
           on this page show our model trained for 20k further iterations.
         </p>
       </div>
 
       <h3 class="ciai-section-title" style="font-size:1.05rem; margin-top:44px;">Try it yourself</h3>
-      <p class="ciai-text">
-        Pick a model and step through four held-out scenes.
-      </p>
+      <p class="ciai-text">Pick a model and step through four held-out scenes.</p>
       <div class="compare-widget" id="compareWidget">
         <div class="compare-tabs" id="compareTabs"></div>
         <div class="compare-stage">
@@ -1251,37 +1144,113 @@
         </div>
       </div>
 
+      <details class="more">
+        <summary>Comparison with six other methods</summary>
+        <div class="results-table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>C<sub>mat</sub> ↓</th>
+                <th>Cast<sub>rel</sub> ↓</th>
+                <th>MID chroma err ↓</th>
+                <th>MAW ΔE ↓</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-ours">
+                <td>Ours</td>
+                <td>0.157<span class="ci">[.142–.175]</span></td>
+                <td>0.425<span class="ci">[.360–.492]</span></td>
+                <td>0.129<span class="ci">[.110–.150]</span></td>
+                <td>4.16</td>
+              </tr>
+              <tr>
+                <td>CD-IID</td>
+                <td>0.190<span class="ci">[.172–.210]</span></td>
+                <td class="best">0.306<span class="ci">[.262–.355]</span></td>
+                <td class="best">0.090<span class="ci">[.073–.110]</span></td>
+                <td class="best">3.37<span class="ci">reported</span></td>
+              </tr>
+              <tr>
+                <td>RGB→X</td>
+                <td class="best">0.128<span class="ci">[.115–.141]</span></td>
+                <td>0.338<span class="ci">[.273–.409]</span></td>
+                <td>0.203<span class="ci">[.170–.239]</span></td>
+                <td class="dim">–</td>
+              </tr>
+              <tr>
+                <td>CRefNet</td>
+                <td>0.151<span class="ci">[.138–.164]</span></td>
+                <td>0.355<span class="ci">[.308–.405]</span></td>
+                <td>0.201<span class="ci">[.165–.241]</span></td>
+                <td>3.97</td>
+              </tr>
+              <tr>
+                <td>Marigold-App</td>
+                <td>0.193<span class="ci">[.173–.214]</span></td>
+                <td>0.355<span class="ci">[.309–.406]</span></td>
+                <td>0.195<span class="ci">[.152–.245]</span></td>
+                <td>3.78</td>
+              </tr>
+              <tr>
+                <td>Marigold-Light</td>
+                <td class="dim">0.546<span class="ci">[.463–.645]</span></td>
+                <td>0.392<span class="ci">[.333–.460]</span></td>
+                <td>0.154<span class="ci">[.125–.186]</span></td>
+                <td>4.21</td>
+              </tr>
+              <tr>
+                <td>Ordinal Shading</td>
+                <td>0.252<span class="ci">[.229–.280]</span></td>
+                <td class="dim">0.549<span class="ci">[.463–.638]</span></td>
+                <td>0.148<span class="ci">[.130–.166]</span></td>
+                <td class="dim">6.88</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="rank-legend">
+          <span class="r1"><i></i>Best in column</span>
+          <span class="r4"><i></i>Clear outlier</span>
+        </div>
+        <p class="fig-caption" style="text-align:center;">
+          <strong>Table 2.</strong> MID held-out split, 30 scenes, raw input, the same evaluation code for every
+          method; brackets are 95% bootstrap intervals over scenes. MAW uses the official scorer, except CD-IID,
+          whose value is from its paper. In paired per-scene tests, our model is more luminance-stable than CD-IID,
+          both Marigold variants and Ordinal Shading, level with CRefNet and behind RGB&rarr;X.
+        </p>
+      </details>
+
+      <div class="caveat-box">
+        <strong>Limitations.</strong> CIAI constrains luminance, not colour: L<sub>expl</sub> sees brightness only,
+        and the MID flash is white, so the pairs change mainly the direction and intensity of the light. It is
+        also not the best on every score. RGB&rarr;X is more luminance-stable, and CD-IID has a lower hue drift,
+        chroma error and MAW error (Table 2).
+      </div>
     </section>
 
     <div class="ciai-divider"></div>
 
-    <!-- Future work -->
+    <!-- Next -->
     <section class="ciai-section" id="next">
-      <div class="sec-eyebrow">Future work</div>
+      <div class="sec-eyebrow">Next</div>
       <h2 class="ciai-section-title">From luminance to colour</h2>
       <p class="ciai-text">
-        The next model splits the shading into a grey part and a colour part, so that a change in light colour has
-        a place to go other than the albedo.
+        The next model splits the shading into a grey part and a colour part,
+        I = A &#8857; (S<sub>lum</sub> &middot; C) + R, so a change in light colour has somewhere to go other than
+        the albedo. We will also test CIAI on a CNN, a fine-tuned ViT and a single-step diffusion model, with the
+        same data and three seeds.
       </p>
       <div class="ciai-figure">
         <img src="static/img/ciai-pipeline.jpg"
-             alt="Pipeline diagram. Two photographs of one rendered living room, one under an orange light and one under a green light, go through a shared model. Each pass outputs an albedo, a grey shading and a shading chroma. The two albedos are tied by L_inv, the two grey shadings by L_lum_expl, and the two chroma maps by L_chr_expl, which applies only when the pair's illuminant gap is at least 0.08.">
+             alt="Pipeline diagram. Two photographs of one rendered living room, one under an orange light and one under a green light, go through a shared model. Each pass outputs an albedo, a grey shading and a shading chroma, tied by three losses.">
         <p class="fig-caption">
-          <strong>Figure 8. Future pipeline.</strong> The output panels are ground-truth targets from a rendered
-          3D-Front scene (S = I / A), not predictions. Light-grey pixels are masked, and chroma is shown at constant
-          luminance.
+          <strong>Figure 5. Planned pipeline.</strong> The output panels are ground-truth targets from a rendered
+          3D-Front scene (S = I / A), not predictions. A chroma explanation loss on C applies only to pairs whose
+          light colour really changes.
         </p>
       </div>
-      <ol class="contrib-numbered">
-        <li><strong>Cross-architecture test.</strong> Train with and without CIAI on a CNN, a fine-tuned ViT and a
-          single-step diffusion model, with the same data and three seeds.</li>
-        <li><strong>Model.</strong> Predict I = A &#8857; (S<sub>lum</sub> &middot; C) + R, and feed the albedo head the
-          corrected image I / (S<sub>lum</sub> &middot; C) instead of raw RGB.</li>
-        <li><strong>Loss.</strong> Add a chroma explanation loss on C, used only on pairs whose light colour really
-          changes.</li>
-        <li><strong>Data.</strong> Rendered coloured-light pairs from 3D-FRONT with exact albedo, and real
-          coloured-light pairs such as LSMI.</li>
-      </ol>
     </section>
 
     <div class="ciai-divider"></div>
