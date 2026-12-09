@@ -1,8 +1,9 @@
 """Build the dark, animated README figures (output: documents/thesis/images/readme/ciai-mechanism-anim.svg).
 
-Same style as the animated figures in the other repos of the author. The light method diagrams
-are recoloured, so labels and thumbnails stay the same, and a motion layer is added on top
-(CSS keyframes and SMIL only, so it plays inside a GitHub <img>).
+Warm dark theme of the author's visual-figure-style (replaces the earlier slate + cyan look):
+flat charcoal card, cream lines, and each element takes its role colour when its step arrives
+(peach = the CIAI contribution, mint = model outputs, lavender = losses, cream = shared parts).
+Motion is CSS keyframes and SMIL only, so it plays inside a GitHub <img>.
 
 Usage, from the repo root:  python tests/viz/build_readme_anim.py
 """
@@ -13,11 +14,22 @@ import os
 import re
 import sys
 
-FONT = 'Outfit, &quot;Segoe UI&quot;, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif'
-CYAN = '#38bdf8'
-IDLE_STROKE = 'rgba(255,255,255,0.25)'
-NODE_FILL = '#131c36'
-NODE_FILL_ON = '#0c2a42'
+FONT = '-apple-system, &quot;Segoe UI&quot;, system-ui, Roboto, Helvetica, Arial, sans-serif'
+BG = '#242321'            # warm charcoal card (flat, no gradient)
+CREAM = '#F7F3ED'         # text, drawn edges, lit outline of shared parts
+CREAM2 = '#BDB5AC'        # secondary text
+DOT = '#F8B79B'           # travelling dots (peach)
+IDLE_STROKE = '#5A5550'   # opaque; no translucent strokes in this style
+NODE_FILL = '#2F2D2A'
+NODE_FILL_ON = '#3A3734'
+# Lit state per role: a dark tint of the role pastel as fill (cream labels stay readable)
+# and the pastel itself as outline.
+ROLE_ON = {
+    'neutral': {'fill': '#3A3734', 'stroke': CREAM},
+    'peach': {'fill': '#4A3328', 'stroke': '#F8B79B'},
+    'mint': {'fill': '#26392F', 'stroke': '#A7DFC1'},
+    'lavender': {'fill': '#36304A', 'stroke': '#D9CBEF'},
+}
 
 
 def f(v):
@@ -94,7 +106,7 @@ class Anim:
                 'keyPoints="0;0;1;1" keyTimes="0;%.4f;%.4f;1"/>'
                 '<animate attributeName="opacity" values="0;1;0" keyTimes="0;%.4f;%.4f" '
                 'dur="%ss" calcMode="discrete" repeatCount="indefinite"/></circle>'
-                % (r, CYAN, d, L, a, b, a, b, L))
+                % (r, DOT, d, L, a, b, a, b, L))
 
     def style(self):
         return ('\n'.join(self.css) + '\n@media (prefers-reduced-motion: reduce){'
@@ -105,29 +117,28 @@ class Anim:
 
 BASE_CSS = (
     'text{font-family:%s}'
-    '.t16{font-size:16px;font-weight:400;fill:#f1f5f9}'
-    '.b16{font-size:16px;font-weight:700;fill:#f1f5f9}'
-    '.n16{font-size:16px;font-weight:400;fill:#cbd5e1}'
-    '.m13{font-size:13px;font-weight:400;fill:#94a3b8}'
+    '.t16{font-size:16px;font-weight:400;fill:%s}'
+    '.b16{font-size:16px;font-weight:700;fill:%s}'
+    '.n16{font-size:16px;font-weight:400;fill:%s}'
+    '.m13{font-size:13px;font-weight:400;fill:%s}'
     '.box{fill:%s;stroke:%s;stroke-width:1.5}'
     '.dash{stroke-dasharray:6 5}'
     '.edge{fill:none;stroke:%s;stroke-width:1.5}'
     '.lit{fill:none;stroke:%s;stroke-width:2;stroke-dasharray:100 101;stroke-dashoffset:100}'
-    '.ink{fill:none;stroke:#cbd5e1;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}'
-) % (FONT, NODE_FILL, IDLE_STROKE, IDLE_STROKE, CYAN)
+    '.ink{fill:none;stroke:%s;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}'
+) % (FONT, CREAM, CREAM, CREAM, CREAM2, NODE_FILL, IDLE_STROKE, IDLE_STROKE, CREAM, CREAM)
 
 NODE_IDLE = {'fill': NODE_FILL, 'stroke': IDLE_STROKE}
-NODE_ON = {'fill': NODE_FILL_ON, 'stroke': CYAN}
+NODE_ON = ROLE_ON['neutral']
 
 
 def card(w, h):
-    return ('<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
-            '<stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>'
+    return ('<defs>'
             '<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" '
             'markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" '
-            'stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/></marker></defs>'
-            '<rect x="0.5" y="0.5" width="%s" height="%s" rx="16" fill="url(#bg)" '
-            'stroke="rgba(255,255,255,0.08)" stroke-width="1"/>' % (f(w - 1), f(h - 1)))
+            'stroke="#8C857D" stroke-width="1.5"/></marker></defs>'
+            '<rect x="0.5" y="0.5" width="%s" height="%s" rx="16" fill="%s" '
+            'stroke="#3A3734" stroke-width="1"/>' % (f(w - 1), f(h - 1), BG))
 
 
 def svg_doc(w, h, title, desc, anim, body):
@@ -155,19 +166,19 @@ def write(path, content):
     print('%s  %d bytes' % (path, size))
 
 
-# light palette of make_diagrams.py -> dark palette of the portfolio
+# light palette of make_diagrams.py -> warm dark palette (visual-figure-style)
 PALETTE = {
     '#ffffff': NODE_FILL,        # cards, quantizer boxes, the "+" node
-    '#172033': '#f1f5f9',        # titles
-    '#475467': '#94a3b8',        # arrows and secondary text
+    '#172033': CREAM,            # titles
+    '#475467': CREAM2,           # arrows and secondary text
     '#d9e0e8': IDLE_STROKE,      # thumbnail frames
-    '#1677ff': CYAN,             # learned stream
-    '#eaf3ff': NODE_FILL_ON,
-    '#d3e4ff': '#1e2a5c',        # TextMAE LIC fill (kept distinct from MAE)
-    '#0b4fbf': '#a5b4fc',        # TextMAE LIC stroke
-    '#b9d6ff': '#2d5f8f',        # shaded context slices
-    '#b7791f': '#fbbf24',        # JPEG / entropy-coded stream
-    '#f6e3bd': '#3b2c0e',
+    '#1677ff': '#F8B79B',        # learned stream (peach, was cyan)
+    '#eaf3ff': '#4A3328',
+    '#d3e4ff': '#36304A',        # TextMAE LIC fill (kept distinct from MAE)
+    '#0b4fbf': '#D9CBEF',        # TextMAE LIC stroke
+    '#b9d6ff': '#26392F',        # shaded context slices
+    '#b7791f': '#F7E4A1',        # JPEG / entropy-coded stream
+    '#f6e3bd': '#4A4128',
 }
 HEX = re.compile(r'(?<![&\w])#[0-9a-fA-F]{6}\b')
 
@@ -224,7 +235,7 @@ def add_motion(svg, plan, loop, desc_note=None):
         tag = hits[0]
         if kind == 'node':
             stroke = re.search(r'stroke="([^"]+)"', tag.group(0)).group(1)
-            cls = A.light(t0, {'stroke': stroke}, {'stroke': CYAN})
+            cls = A.light(t0, {'stroke': stroke}, {'stroke': CREAM})
         elif kind == 'image':
             # A dark veil over the thumbnail fades out (opacity on <image> itself did not
             # repaint reliably in Chrome's headless render, a veil rect does).
@@ -246,7 +257,7 @@ def add_motion(svg, plan, loop, desc_note=None):
         s = tag.group(0)
         new = s.replace(' ', ' class="%s" ' % cls, 1)
         svg = svg[:tag.start()] + new + svg[tag.end():]
-    style = '<style>\n.lit{fill:none;stroke:%s;stroke-width:2.2;stroke-dasharray:100 101;stroke-dashoffset:100}\n%s\n</style>' % (CYAN, A.style())
+    style = '<style>\n.lit{fill:none;stroke:%s;stroke-width:2.2;stroke-dasharray:100 101;stroke-dashoffset:100}\n%s\n</style>' % (CREAM, A.style())
     svg = re.sub(r'(<svg[^>]*>)', r'\1\n' + style.replace('\\', r'\\'), svg, count=1)
     return svg.replace('</svg>', '\n'.join(over) + '\n</svg>')
 
@@ -289,18 +300,18 @@ def ciai(repo):
         body.append('<path d="%s" pathLength="100" class="lit %s"/>' % (d, A.draw(t0, t1)))
         top.append(A.dot(d, t0, t1))
 
-    def photo(key, x, y, t_on, label, label_y, cls='b16'):
+    def photo(key, x, y, t_on, label, label_y, cls='b16', role='neutral'):
         body.append('<image x="%d" y="%d" width="%d" height="%d" preserveAspectRatio="none" '
                     'href="data:image/jpeg;base64,%s"/>' % (x, y, TW, TH, jpeg_b64(crops[key], TW, TH)))
         body.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s" class="%s"/>' % (
             x, y, TW, TH, NODE_FILL, A.light(t_on, {'opacity': '0.7'}, {'opacity': '0'})))
         body.append('<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke-width="1.5" class="%s"/>'
-                    % (x, y, TW, TH, A.light(t_on, {'stroke': IDLE_STROKE}, {'stroke': CYAN})))
+                    % (x, y, TW, TH, A.light(t_on, {'stroke': IDLE_STROKE}, {'stroke': ROLE_ON[role]['stroke']})))
         body.append(text(x + TW / 2, label_y, label, cls, 'middle'))
 
-    def box(x, y, w, h, t_on, rx=10, dashed=False):
+    def box(x, y, w, h, t_on, rx=10, dashed=False, role='neutral'):
         body.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" class="box%s %s"/>'
-                    % (f(x), f(y), f(w), f(h), rx, ' dash' if dashed else '', A.light(t_on, NODE_IDLE, NODE_ON)))
+                    % (f(x), f(y), f(w), f(h), rx, ' dash' if dashed else '', A.light(t_on, NODE_IDLE, ROLE_ON[role])))
 
     # ---- two training stages
     body.append(text(30, 44, 'CIAI in training', 'b16'))
@@ -308,7 +319,7 @@ def ciai(repo):
     body.append(text(46, 84, 'Stage A', 'b16'))
     body.append(text(46, 104, 'supervised on Hypersim and InteriorVerse', 'm13'))
     edge('M412 88 H466', 0.5, 0.9)
-    box(470, 62, 400, 52, 0.9)
+    box(470, 62, 400, 52, 0.9, role='peach')
     body.append(text(486, 84, 'Stage B (CIAI)', 'b16'))
     body.append(text(486, 104, 'pairs from MID: one scene, two flash directions', 'm13'))
 
@@ -330,16 +341,20 @@ def ciai(repo):
     # ---- outputs: albedo and shading for each photo
     edge('M%d %d H%d' % (MX + MW + 2, R1 + TH / 2, AX - 4), 1.9, 2.3)
     edge('M%d %d H%d' % (MX + MW + 2, R2 + TH / 2, AX - 4), 1.9, 2.3)
-    photo((0, 1), AX, R1, 2.3, 'Albedo A1', R1 - 10)
-    photo((1, 1), AX, R2, 2.3, 'Albedo A2', R2 + TH + 22)
-    photo((0, 2), SX, R1, 2.5, 'Shading S1', R1 - 10)
-    photo((1, 2), SX, R2, 2.5, 'Shading S2', R2 + TH + 22)
+    photo((0, 1), AX, R1, 2.3, 'Albedo A1', R1 - 10, role='mint')
+    photo((1, 1), AX, R2, 2.3, 'Albedo A2', R2 + TH + 22, role='mint')
+    photo((0, 2), SX, R1, 2.5, 'Shading S1', R1 - 10, role='mint')
+    photo((1, 2), SX, R2, 2.5, 'Shading S2', R2 + TH + 22, role='mint')
 
     # ---- the two losses tie the pair (vertical links between the rows)
     def tie(x, t0, name, line):
         d = 'M%d %d V%d' % (x, R1 + TH + 6, R2 - 6)
         body.append('<path d="%s" class="edge"/>' % d)
-        body.append('<path d="%s" pathLength="100" class="lit %s"/>' % (d, A.draw(t0, t0 + 0.45)))
+        # Loss links stay dashed (dashed = loss in this style), so they fade in lavender
+        # instead of using the draw trick, which would overwrite the dash pattern.
+        body[-1] = body[-1].replace('class="edge"', 'class="edge dash"')
+        body.append('<path d="%s" fill="none" stroke="#D9CBEF" stroke-width="2.2" stroke-dasharray="6 5" '
+                    'class="%s"/>' % (d, A.light(t0, {'opacity': '0'}, {'opacity': '1'})))
         cl = A.light(t0 + 0.45, {'opacity': '0.45'}, {'opacity': '1'})
         body.append('<g class="%s">%s%s</g>' % (cl, text(x + 10, R1 + TH + 26, name, 'b16'),
                                                  text(x + 10, R1 + TH + 46, line, 'm13')))

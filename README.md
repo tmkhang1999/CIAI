@@ -7,7 +7,7 @@
 **Khang Tran** &middot; MSc thesis project with 3DUniversum, University of Amsterdam, Jan to Jul 2026 &middot; defended at NTNU, Sep 2026
 
 [![Report](https://img.shields.io/badge/Report-PDF-b31b1b.svg)](documents/thesis/Main.pdf)
-[![Project Page](https://img.shields.io/badge/Project-Page-38bdf8.svg)](https://tmkhang1999.github.io/CIAI/)
+[![Project Page](https://img.shields.io/badge/Project-Page-A34730.svg)](https://tmkhang1999.github.io/CIAI/)
 [![Portfolio](https://img.shields.io/badge/Portfolio-tmkhang1999.github.io-181717.svg)](https://tmkhang1999.github.io)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://www.python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.3+-EE4C2C.svg)](https://pytorch.org)
@@ -52,7 +52,7 @@
 <img src="documents/thesis/images/readme/ciai-mechanism-anim.svg" width="90%" alt="Two photographs of one scene pass through a shared model; the two albedos are tied by L_inv and the two shadings by L_expl."/>
 </div>
 
-**Figure 4.** CIAI is used in training only. Two flash directions of one scene share one model.
+**Figure 4.** CIAI in training. Two photographs of one scene, taken with the flash in two directions, go through one shared model. `L_inv` ties the two albedos and `L_expl` ties the two shadings. The pairs are used only in training; at test time the model takes one image.
 
 The model is a frozen DINOv2-L encoder with a DPT decoder, an albedo head and a three-channel shading head (18.5M trainable parameters). A residual R = (I - A * S)<sub>+</sub> absorbs highlights. Training has two stages:
 
@@ -96,6 +96,11 @@ All MID numbers use the 30 held-out scenes with raw input. The ablation starts f
 
 1. **CIAI improves luminance stability.** C<sub>mat</sub> drops by 28% and 39% in the two matched pairs. Our model is more stable than CD-IID, both Marigold variants and Ordinal Shading, level with CRefNet, and behind RGB&rarr;X.
 2. **CIAI improves accuracy where the input carries its lighting.** On raw ARAP, albedo LMSE drops by 14% and 7%.
+
+## Limitations
+
+- **CIAI constrains luminance, not colour.** `L_expl` sees brightness only, and the MID flash is white, so the pairs change mainly the direction and intensity of the light. Colour shifts of the light are left to the future work below.
+- **It is not the best on every score.** RGB&rarr;X is more luminance-stable (C<sub>mat</sub> 0.128 against 0.157), and CD-IID has a lower hue drift, chroma error and MAW error (Table 2).
 
 ## Future work
 

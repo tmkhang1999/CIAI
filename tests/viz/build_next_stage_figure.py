@@ -39,7 +39,9 @@ FRONT3D_VIEW = 'fc20b1fa-5b64-4821-bbf6-075a7d35741b/LivingRoom-24701/view_01'
 # The key-light swatch sits in the bottom-left, so only the top 86% of each panel is used.
 FIGURE_PANELS = {'L0': (49, 906, 306, 1163), 'L2': (683, 906, 941, 1163), 'albedo': (1002, 906, 1259, 1163)}
 
-INK, BLUE, RED, MUTE = (17, 24, 39), (29, 78, 216), (153, 27, 27), (92, 100, 112)
+# Warm palette of the author's figure style: ink lines, peach = the model, purple = losses.
+INK, PEACH, LOSS, MUTE = (41, 39, 36), (248, 183, 155), (104, 81, 147), (98, 92, 86)
+FRAME = (185, 178, 169)
 GAP_THRESHOLD = 0.08   # matches chr_explain_min_gap in src/configs/trifactor.yaml
 
 
@@ -111,7 +113,7 @@ def arrow(d, x0, y0, x1, y1, color=MUTE, both=False, w=3):
         d.polygon([tuple(tip), tuple(tip - 14 * v + 7 * n), tuple(tip - 14 * v - 7 * n)], fill=color)
 
 
-def border(d, x, y, size, color=(203, 213, 225)):
+def border(d, x, y, size, color=FRAME):
     d.rectangle((x - 1, y - 1, x + size[0], y + size[1]), outline=color, width=2)
 
 
@@ -146,18 +148,18 @@ def build(out: Path, front3d_root: Path | None, tile_w: int = 260):
 
     # shared model
     my0, my1 = y1 + th // 3, y2 + 2 * th // 3
-    d.rounded_rectangle((x_model, my0, x_model + model_w, my1), radius=14, fill=(234, 243, 255),
-                        outline=BLUE, width=3)
+    d.rounded_rectangle((x_model, my0, x_model + model_w, my1), radius=14, fill=PEACH,
+                        outline=INK, width=3)
     cy = (my0 + my1) // 2
     d.text((x_model + model_w // 2, cy - 44), 'Shared model', fill=INK, font=f_big, anchor='mm')
     for k, line in enumerate(('same weights', 'two passes', 'three heads')):
-        d.text((x_model + model_w // 2, cy + k * 30), line, fill=(71, 85, 105), font=f_mid, anchor='mm')
+        d.text((x_model + model_w // 2, cy + k * 30), line, fill=INK, font=f_mid, anchor='mm')
     for y in (y1, y2):
-        arrow(d, x_in + tile_w + 10, y + th // 2, x_model - 8, y + th // 2, color=(71, 85, 105))
-        arrow(d, x_model + model_w + 8, y + th // 2, cols[0] - 10, y + th // 2, color=(71, 85, 105))
+        arrow(d, x_in + tile_w + 10, y + th // 2, x_model - 8, y + th // 2, color=INK)
+        arrow(d, x_model + model_w + 8, y + th // 2, cols[0] - 10, y + th // 2, color=INK)
 
     # outputs: labels above the first pass and below the second, as in the mechanism figure
-    names = [('Albedo A', BLUE), ('Grey shading S_lum', INK), ('Shading chroma C', INK)]
+    names = [('Albedo A', INK), ('Grey shading S_lum', INK), ('Shading chroma C', INK)]
     for k, (name, color) in enumerate(names):
         cx = cols[k] + tile_w // 2
         d.text((cx, y1 - 22), name + '1', fill=color, font=f_bold, anchor='mm')
@@ -176,12 +178,12 @@ def build(out: Path, front3d_root: Path | None, tile_w: int = 260):
     ]
     for k, (name, lines) in enumerate(labels):
         cx = cols[k] + tile_w // 2
-        arrow(d, cx, y1 + th + 8, cx, y2 - 8, color=RED, both=True)
+        arrow(d, cx, y1 + th + 8, cx, y2 - 8, color=LOSS, both=True)
         n = len(lines) + 1
         y0 = mid - (n * 21) // 2 + 10
-        d.text((cx + 16, y0), name, fill=RED, font=f_bold, anchor='lm')
+        d.text((cx + 16, y0), name, fill=LOSS, font=f_bold, anchor='lm')
         for j, ln in enumerate(lines):
-            d.text((cx + 16, y0 + 24 + 21 * j), ln, fill=RED, font=f_sm, anchor='lm')
+            d.text((cx + 16, y0 + 24 + 21 * j), ln, fill=LOSS, font=f_sm, anchor='lm')
 
     canvas.save(out, quality=92, optimize=True)
     return canvas.size
